@@ -1,0 +1,16 @@
+Jadwal Posting
+Copyright 2027 Andro
+
+Jadwal Posting adalah aplikasi terpisah yang dibangun dari salinan fork
+Studio Kita, yang merupakan fork dari Multi-Agent Account Manager
+oleh ldjx7: https://github.com/ldjx7/multi-agent-account-manager
+(basis v0.9.7, commit 8cf641e8b2cb18c2cab999b625f4615d7d0fb69f).
+
+Produk ini menyertakan perangkat lunak yang dikembangkan oleh
+ldjx7 dan kontributor Multi-Agent Account Manager, berlisensi
+Apache License, Version 2.0. Salinan lisensi ada di berkas LICENSE.
+
+Perubahan pada salinan ini (spike 2027): identitas aplikasi Jadwal
+Posting, sidebar hanya multi-akun Facebook dan YouTube, panel Spike
+uji login + upload, bahasa UI Bahasa Indonesia, dan workflow build
+Windows NSIS tersendiri.
