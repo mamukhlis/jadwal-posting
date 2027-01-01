@@ -1,0 +1,1734 @@
+/* Studio Kita — Fase 1 panel generator. Warna mengikuti tema aplikasi
+   lewat variabel yang sudah ada, dengan fallback gelap. */
+/* Font preview Style Font dimuat sekali lewat <link> dari studio.ts saat
+   halaman Studio dibuka (bukan @import di sini) agar tidak dobel dan
+   tidak membebani aplikasi sebelum Studio dipakai. */
+
+/* ===== Tema Studio Kita: terang/gelap + warna aksen pilihan Andro =====
+   Kerangka hero gradasi + kartu kaca meniru dashboard referensi biru,
+   kebersihan kartu label-kecil/angka-besar meniru referensi oranye,
+   grid kartu membulat + teal (salah satu preset) meniru referensi POS.
+   Semua panel memakai variabel --studio-* agar mode terang/gelap dan
+   aksen berlaku menyeluruh, bukan sebagian. */
+/* Token panel Studio memetakan token global --sk-* (redesign.css) yang
+   digerakkan theme.ts: mode terang/gelap + aksen yang sama dengan seluruh
+   aplikasi. Kelas studio-theme-terang/gelap dipertahankan untuk
+   kompatibilitas render, tetapi nilainya tidak lagi bercabang di sini. */
+.wx-stage.studio-stage,
+.wx-stage.studio-stage.studio-theme-terang,
+.wx-stage.studio-stage.studio-theme-gelap {
+  --studio-bg: var(--sk-bg, #0a101d);
+  --studio-surface: var(--sk-surface, #141c2c);
+  --studio-surface-2: var(--sk-surface-2, #1a2438);
+  --studio-text: var(--sk-text, #eef2f8);
+  --studio-muted: var(--sk-muted, #9fb0c6);
+  --studio-border: var(--sk-border, rgba(255, 255, 255, 0.09));
+  --studio-border-strong: var(--sk-border-strong, rgba(255, 255, 255, 0.22));
+  --studio-shadow: var(--sk-shadow-sm, 0 2px 10px rgba(0, 0, 0, 0.3));
+  --studio-accent: var(--sk-accent, #1d7fe0);
+  --studio-accent-2: var(--sk-accent-2, #0b4f9e);
+  --studio-accent-soft: var(--sk-accent-soft, rgba(29, 127, 224, 0.22));
+  --studio-on-accent: var(--sk-on-accent, #ffffff);
+  --studio-warn: var(--sk-warn, #fbbf24);
+  --studio-warn-border: rgba(245, 158, 11, 0.45);
+  --studio-warn-soft: var(--sk-warn-soft, rgba(245, 158, 11, 0.14));
+  --studio-danger: var(--sk-danger, #f87171);
+  --studio-scrollbar: var(--sk-scrollbar, rgba(255, 255, 255, 0.24));
+  --studio-media-bg: #0b1220;
+  background: var(--studio-bg);
+  color: var(--studio-text);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+.studio-hero-wrap { padding: 12px 16px 0; }
+.studio-hero {
+  border-radius: 20px;
+  padding: 14px 20px;
+  color: #ffffff;
+  background:
+    radial-gradient(560px 220px at 88% -40px, rgba(255, 255, 255, 0.28), transparent 65%),
+    linear-gradient(120deg, var(--studio-accent), var(--studio-accent-2));
+  box-shadow: var(--studio-shadow);
+}
+/* Baris judul hero: hanya judul + subjudul di kiri (kontrol tema sudah
+   dihapus dari hero, cukup di Pengaturan). Hero dibuat ringkas: padding
+   dan jarak kartu statistik dirapatkan secukupnya, tetap lega dibaca. */
+.studio-hero-top {
+  display: flex; align-items: flex-start;
+}
+.studio-hero-title { font-size: 23px; font-weight: 800; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
+.studio-hero-sub { margin: 2px 0 0; font-size: 13px; line-height: 1.35; opacity: 0.88; }
+.studio-hero-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px; margin-top: 10px;
+}
+.studio-hero-stat {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 14px; padding: 9px 12px;
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  backdrop-filter: blur(6px);
+}
+.studio-hero-stat-label { font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.studio-hero-stat-value { font-size: 17px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
+.studio-hero-stat-sub { font-size: 12px; line-height: 1.35; opacity: 0.88; overflow-wrap: break-word; }
+@media (max-width: 640px) {
+  .studio-hero { padding: 12px 16px; }
+}
+/* Tombol kecil shell di dalam Studio ikut tema. */
+.studio-stage .mini-btn {
+  background: var(--studio-accent-soft); color: var(--studio-text);
+  border: 1px solid var(--studio-border); border-radius: 999px;
+  font: inherit; font-size: 12px; font-weight: 650; padding: 6px 13px; cursor: pointer;
+}
+.studio-stage .mini-btn:hover { border-color: var(--studio-accent); }
+.studio-stage .mini-link-btn {
+  background: none; border: 0; color: var(--studio-muted);
+  font: inherit; font-size: 12px; cursor: pointer; padding: 2px 0;
+}
+.studio-stage .mini-link-btn:hover { color: var(--studio-accent); }
+.studio-stage .btn.primary { background: var(--studio-accent); color: var(--studio-on-accent); border-color: transparent; }
+.studio-stage .btn.danger-outline { color: var(--studio-danger); border-color: var(--studio-danger); background: transparent; }
+.studio-stage :focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; }
+
+/* .wx-stage adalah flex column setinggi viewport; tanpa override ini anak
+   flex menyusut mengikuti tinggi layar dan konten bawah (katalog style)
+   terpotong tanpa bisa di-scroll. Jadikan blok biasa yang scroll vertikal. */
+.wx-stage.studio-stage {
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.wx-stage.studio-stage::-webkit-scrollbar {
+  width: 10px;
+}
+.wx-stage.studio-stage::-webkit-scrollbar-thumb {
+  background: var(--studio-scrollbar);
+  border-radius: 999px;
+}
+.wx-stage.studio-stage::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .studio-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.studio-panel,
+.studio-gallery {
+  background: var(--studio-surface); box-shadow: var(--studio-shadow);
+  border: 1px solid var(--studio-border);
+  border-radius: 18px;
+  padding: 18px;
+}
+.studio-title {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0 0 12px;
+}
+.studio-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+  margin: 12px 0 6px;
+}
+.studio-select,
+.studio-prompt {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.studio-prompt {
+  resize: vertical;
+  min-height: 96px;
+}
+.studio-model-status {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 5px;
+}
+.studio-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.studio-seg {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--studio-surface-2);
+  border: 1px solid var(--studio-border);
+  border-radius: 999px;
+  padding: 3px;
+}
+.studio-seg-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.studio-seg-btn.active {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  font-weight: 650;
+  opacity: 1;
+}
+.studio-reference-picker {
+  display: block;
+  margin-top: 14px;
+  border: 1px dashed var(--studio-border-strong);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.studio-reference-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12.5px;
+}
+.studio-reference-preview img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.studio-reference-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-readiness-warning {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--studio-danger);
+  border: 1px solid var(--studio-danger);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.studio-form-error,
+.studio-job-error {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--studio-danger);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.studio-generate-btn {
+  width: 100%;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--studio-accent), var(--studio-accent-2));
+  box-shadow: 0 8px 20px var(--studio-accent-soft);
+  padding: 13px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--studio-on-accent);
+  cursor: pointer;
+}
+.studio-generate-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.studio-note {
+  font-size: 11.5px;
+  opacity: 0.6;
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+.studio-empty-note {
+  font-size: 13px;
+  opacity: 0.75;
+  line-height: 1.55;
+  border: 1px dashed var(--studio-border-strong);
+  border-radius: 10px;
+  padding: 12px;
+}
+.studio-gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.studio-job {
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+}
+.studio-job-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.studio-job-status {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+.studio-job.status-berjalan .studio-job-status,
+.studio-job.status-mengirim .studio-job-status {
+  color: var(--studio-accent);
+}
+.studio-job.status-belum_video .studio-job-status,
+.studio-job.status-menunggu_persetujuan .studio-job-status,
+.studio-job.status-perlu_login .studio-job-status {
+  color: var(--studio-warn);
+}
+.studio-job.status-gagal .studio-job-status {
+  color: var(--studio-danger);
+}
+.studio-job-meta {
+  font-size: 11.5px;
+  opacity: 0.6;
+  margin-top: 3px;
+}
+.studio-job-prompt {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.studio-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.studio-media-video,
+.studio-media-img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: var(--studio-media-bg);
+  border-radius: 10px;
+  display: block;
+}
+.studio-media-ops {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-media-name {
+  font-size: 11.5px;
+  opacity: 0.68;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-download-link {
+  text-decoration: none;
+  flex: none;
+}
+.studio-stage .studio-download-btn {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent, #fff);
+  border-color: transparent;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 8px 18px;
+  flex: none;
+}
+.studio-resync-note {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 1px dashed var(--studio-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--studio-muted);
+}
+.studio-resync-note .mini-btn { flex: none; }
+.studio-media-file {
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.studio-media-file-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  word-break: break-word;
+}
+.studio-job-progress {
+  margin-top: 10px;
+}
+.studio-job-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.studio-job-progress-head strong {
+  color: var(--studio-accent);
+  font-size: 14px;
+}
+.studio-job-progress-track {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--studio-surface-2);
+  border: 1px solid var(--studio-border);
+}
+.studio-job-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--studio-accent);
+  transition: width 0.35s ease;
+}
+.studio-job-progress-note {
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.58;
+}
+.studio-job-details {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.studio-job-details summary {
+  cursor: pointer;
+  opacity: 0.72;
+  font-weight: 650;
+}
+.studio-approval {
+  margin-top: 12px;
+  border: 1px solid var(--studio-warn-border); background: var(--studio-warn-soft);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+.studio-approval-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--studio-warn);
+}
+.studio-approval-summary {
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-top: 5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.studio-approval-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.studio-job-reply {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  opacity: 0.88;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.studio-job-ops {
+  margin-top: 8px;
+  display: flex;
+  gap: 12px;
+}
+
+.studio-continue-note {
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-top: 10px;
+  opacity: 0.85;
+}
+
+/* Katalog Style Animasi + panel Style Font berdampingan; katalog animasi
+   disederhanakan (grid lebih ringkas) agar keduanya muat. Di lebar sempit
+   keduanya bertumpuk. */
+.studio-catalogs-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 16px 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .studio-catalogs-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+.studio-catalog-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.studio-free-btn {
+  border: 1px solid var(--studio-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+.studio-free-btn.active {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  font-weight: 650;
+  opacity: 1;
+}
+.studio-style-search {
+  margin-bottom: 10px;
+}
+.studio-style-filters {
+  flex-wrap: wrap;
+}
+.studio-style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.studio-style-card {
+  border-radius: 16px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+  font: inherit;
+  border: 2px solid var(--studio-border);
+  border-radius: 12px;
+  padding: 6px;
+  cursor: pointer;
+}
+.studio-style-card:hover {
+  border-color: var(--studio-accent);
+}
+.studio-style-card.active {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.studio-style-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  margin-bottom: 6px;
+}
+.studio-style-name {
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.studio-style-group {
+  font-size: 11px;
+  opacity: 0.6;
+}
+.studio-style-note {
+  font-size: 11px;
+  opacity: 0.75;
+  line-height: 1.35;
+}
+.studio-style-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+/* Dropdown rasio/durasi hemat ruang + pratinjau storyboard. */
+.studio-row .studio-field {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.studio-preview-btn {
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 12px;
+  padding: 11px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.studio-preview-btn:hover {
+  border-color: var(--studio-accent);
+}
+.studio-preview-btn + .studio-generate-btn {
+  margin-top: 10px;
+}
+.studio-preview {
+  border: 1px solid var(--studio-warn-border); background: var(--studio-warn-soft);
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+}
+.studio-preview-title {
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0;
+}
+.studio-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.studio-scene-card {
+  border: 1px solid var(--studio-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--studio-surface-2);
+}
+.studio-scene-visual {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--studio-surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.studio-scene-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.studio-scene-visual-empty {
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 0.5;
+}
+.studio-scene-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(0, 0, 0, 0.65);
+  color: var(--studio-warn);
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.studio-scene-body {
+  padding: 10px 12px 12px;
+}
+.studio-scene-head {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.studio-scene-text {
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.studio-preview-ops {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.studio-preview-approve {
+  width: auto;
+  flex: 1 1 220px;
+  margin-top: 0;
+}
+
+/* Panel Style Font: preview lower-third meniru referensi (nama besar +
+   jabatan kecil di latar gelap) dengan warna palet terpilih. */
+.studio-font-workflow {
+  margin: 0 0 10px;
+}
+.studio-font-mode {
+  flex-wrap: wrap;
+}
+/* "Tanpa subtitle" (khusus Studio Affiliate): preset, filter peran, dan
+   palet diredupkan + dinonaktifkan; pilihan font terakhir tetap terlihat
+   samar agar jelas akan pulih saat opsi dimatikan. */
+.studio-font-panel--no-subtitle .studio-style-filters,
+.studio-font-panel--no-subtitle .studio-font-grid,
+.studio-font-panel--no-subtitle .studio-palette-row {
+  opacity: 0.45;
+  filter: saturate(0.55);
+  pointer-events: none;
+}
+.studio-font-panel--no-subtitle .studio-font-card:disabled,
+.studio-font-panel--no-subtitle .studio-palette-swatch:disabled,
+.studio-font-panel--no-subtitle .studio-seg-btn:disabled {
+  cursor: not-allowed;
+}
+.studio-font-panel .studio-style-filters {
+  margin-top: 10px;
+}
+.studio-font-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.studio-font-card {
+  border-radius: 16px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+  font: inherit;
+  border: 2px solid var(--studio-border);
+  border-radius: 12px;
+  padding: 6px;
+  cursor: pointer;
+  min-width: 0;
+}
+.studio-font-card:hover {
+  border-color: var(--studio-accent);
+}
+.studio-font-card.active {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.studio-font-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 96px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  background: var(--font-bg);
+  color: var(--font-text);
+  overflow: hidden;
+}
+.studio-font-preview-name {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.studio-font-preview-sub {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--font-sub);
+  overflow-wrap: break-word;
+}
+.studio-font-preview-sentence {
+  font-size: 13.5px;
+  line-height: 1.3;
+  opacity: 0.92;
+  overflow-wrap: break-word;
+}
+/* Varian meniru gambar referensi + karakter preset lain. */
+.variant-broadcast .studio-font-preview-name {
+  border-left: 7px solid var(--font-accent);
+  padding-left: 9px;
+}
+.variant-broadcast .studio-font-preview-sub {
+  color: var(--font-accent);
+  margin-left: 16px;
+}
+.variant-broadcast .studio-font-preview-sentence {
+  margin-left: 16px;
+}
+.variant-outline-box .studio-font-preview-name {
+  border: 3.5px solid var(--font-accent);
+  padding: 3px 10px;
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.variant-highlight .studio-font-preview-name {
+  background: var(--font-accent);
+  color: var(--font-on-accent);
+  padding: 2px 10px;
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.variant-pill .studio-font-preview-name {
+  border: 3.5px solid var(--font-accent);
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-style: italic;
+  transform: rotate(-2deg);
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.variant-pill .studio-font-preview-sub {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  margin-left: 10px;
+}
+.variant-condensed .studio-font-preview-name {
+  font-style: italic;
+  font-size: 32px;
+  color: var(--font-accent);
+  letter-spacing: 0.01em;
+}
+.variant-anime .studio-font-preview-name {
+  font-size: 30px;
+  font-weight: 400;
+  transform: skewX(-6deg);
+  text-shadow:
+    2px 2px 0 var(--font-accent),
+    -1px -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85),
+    -1px 1px 0 rgba(0, 0, 0, 0.85);
+}
+.variant-comic .studio-font-preview-name {
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  transform: rotate(-1.5deg);
+  text-shadow: 2.5px 2.5px 0 var(--font-accent);
+}
+.variant-retro .studio-font-preview-name {
+  font-weight: 600;
+  text-transform: none;
+  text-shadow: 2px 2px 0 var(--font-accent);
+}
+.variant-retro .studio-font-preview-sub {
+  text-transform: none;
+  letter-spacing: 0.04em;
+  color: var(--font-accent);
+}
+.variant-serif .studio-font-preview-name {
+  text-transform: none;
+  font-size: 27px;
+  letter-spacing: 0.01em;
+  border-bottom: 2.5px solid var(--font-accent);
+  padding-bottom: 3px;
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.variant-minimal .studio-font-preview-name {
+  font-weight: 600;
+  text-transform: none;
+  font-size: 24px;
+  border-left: 3px solid var(--font-accent);
+  padding-left: 9px;
+}
+.variant-minimal .studio-font-preview-sub {
+  color: var(--font-accent);
+}
+.variant-doc .studio-font-preview-name {
+  text-transform: none;
+  font-size: 25px;
+  border-bottom: 2px solid var(--font-accent);
+  padding-bottom: 3px;
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.variant-neon .studio-font-preview-name {
+  color: var(--font-accent);
+  text-shadow:
+    0 0 6px var(--font-accent),
+    0 0 16px var(--font-accent);
+}
+.variant-hand .studio-font-preview-name {
+  font-weight: 400;
+  text-transform: none;
+  font-size: 29px;
+  color: var(--font-accent);
+}
+.variant-hand .studio-font-preview-sub {
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+.studio-font-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+.studio-font-role-badge {
+  font-size: 9.5px;
+  font-weight: 650;
+  border: 1px solid var(--studio-border);
+  border-radius: 999px;
+  padding: 1px 6px;
+  opacity: 0.8;
+}
+.studio-font-rec-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--studio-accent);
+  margin-top: 3px;
+  line-height: 1.3;
+}
+.studio-palette-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.studio-palette-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+  font: inherit;
+  font-size: 11.5px;
+  border: 1.5px solid var(--studio-border);
+  border-radius: 999px;
+  padding: 4px 10px 4px 5px;
+  cursor: pointer;
+}
+.studio-palette-swatch.active {
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+  font-weight: 650;
+}
+.studio-palette-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex: none;
+}
+.studio-palette-custom input[type="color"] {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Badge Terpilih di kartu font: di aliran kartu, tidak menutupi preview. */
+.studio-font-card .studio-style-check {
+  position: static;
+  align-self: flex-end;
+  margin-top: 4px;
+}
+/* Swatch palet visual: chip tiga warna (aksen/teks/keterangan) di atas
+   latar paletnya sendiri, bukan hanya nama. */
+.studio-palette-chip {
+  display: inline-flex;
+  width: 36px;
+  height: 20px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  flex: none;
+}
+.studio-palette-chip > span {
+  flex: 1;
+}
+.studio-palette-chip-custom {
+  display: inline-block;
+}
+.studio-palette-custom input[type="color"] {
+  width: 20px;
+  height: 20px;
+}
+
+/* Panel Style Storytelling: grid kartu di bawah katalog animasi + font. */
+.studio-story-wrap {
+  padding: 0 16px 16px;
+}
+.studio-arbo-voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.studio-arbo-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  background: var(--studio-surface-2);
+  border: 2px solid var(--studio-border);
+  border-radius: 12px;
+  padding: 12px;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.studio-arbo-voice:hover {
+  border-color: var(--studio-accent);
+}
+.studio-arbo-voice.active {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.studio-arbo-voice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 14px;
+}
+.studio-arbo-voice-state {
+  opacity: 0.72;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.studio-story-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.studio-story-card {
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--studio-surface-2);
+  border: 2px solid var(--studio-border);
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+  min-width: 0;
+}
+.studio-story-card:hover {
+  border-color: var(--studio-accent);
+}
+.studio-story-card.active {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.studio-story-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-story-name {
+  font-size: 15px;
+  font-weight: 750;
+}
+.studio-story-check {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 9px;
+  flex: none;
+}
+.studio-story-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 0;
+  opacity: 0.92;
+}
+.studio-story-voice {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  opacity: 0.75;
+}
+.studio-story-play {
+  margin-top: auto;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.studio-story-play:hover {
+  border-color: var(--studio-accent);
+}
+.studio-story-play.playing {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  border-color: var(--studio-accent);
+}
+
+/* Ringan RAM/CPU: kartu di luar layar tidak di-layout/di-paint sampai
+   mendekati viewport. Ukuran intrinsik menjaga scrollbar tetap stabil. */
+.studio-style-card,
+.studio-font-card,
+.studio-story-card,
+.studio-job {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+.studio-font-card { contain-intrinsic-size: auto 230px; }
+.studio-story-card { contain-intrinsic-size: auto 210px; }
+.studio-job { contain-intrinsic-size: auto 240px; }
+
+/* ===== Studio Affiliate: form | Hasil | panel samping Style Font =====
+   Memakai variabel --studio-* yang sama dengan Studio Utama, jadi tema
+   terang/gelap + warna aksen berlaku juga di sini. Di lebar sempit panel
+   samping turun ke bawah, lalu semuanya bertumpuk satu kolom. */
+.affiliate-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+@media (max-width: 1280px) {
+  .affiliate-layout {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+  .affiliate-side {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 980px) {
+  .affiliate-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.affiliate-side .studio-panel {
+  margin: 0;
+}
+.affiliate-section-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin: 20px 0 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--studio-border);
+}
+.affiliate-attach-picker {
+  margin-top: 10px;
+}
+.affiliate-attach-preview {
+  margin-top: 10px;
+}
+.affiliate-attach-video {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--studio-media-bg);
+  flex: none;
+}
+.affiliate-note-input {
+  min-height: 64px;
+}
+.affiliate-sfx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.affiliate-sfx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--studio-surface-2);
+  border: 2px solid var(--studio-border);
+  border-radius: 12px;
+  padding: 9px 10px;
+}
+.affiliate-sfx-card.active {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.affiliate-sfx-pick {
+  border: 0;
+  background: transparent;
+  color: var(--studio-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.affiliate-sfx-check {
+  display: inline-block;
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.affiliate-sfx-play {
+  align-self: flex-start;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-accent-soft);
+  color: var(--studio-text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  border-radius: 999px;
+  padding: 4px 11px;
+  cursor: pointer;
+}
+.affiliate-sfx-play:hover,
+.affiliate-sfx-play.playing {
+  border-color: var(--studio-accent);
+}
+
+/* ===== Meja Kerja VPS (panel bersama kedua studio) =====
+   Token global yang sama, permukaan solid tanpa blur tambahan (ringan RAM). */
+.studio-vps-wrap {
+  padding: 0 16px 16px;
+}
+.affiliate-side .vps-panel {
+  margin-top: 16px;
+}
+.vps-status {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid var(--studio-border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  color: var(--studio-muted);
+  overflow-wrap: break-word;
+}
+.vps-status-ok {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  color: var(--studio-text);
+}
+.vps-panel-ops {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.vps-connect-btn {
+  background: linear-gradient(120deg, var(--studio-accent), var(--studio-accent-2));
+  color: var(--studio-on-accent);
+  border-color: transparent;
+  padding: 8px 16px;
+}
+.vps-connect-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.vps-panel-message {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.vps-job {
+  margin-top: 12px;
+  border-top: 1px solid var(--studio-border);
+  padding-top: 10px;
+}
+.vps-job-head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--studio-muted);
+  margin-bottom: 8px;
+}
+.vps-job-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.vps-recipe-select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.vps-send-btn {
+  background: linear-gradient(120deg, var(--studio-accent), var(--studio-accent-2));
+  color: var(--studio-on-accent);
+  border-color: transparent;
+  padding: 8px 16px;
+  white-space: nowrap;
+}
+.vps-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.vps-text-input {
+  margin-top: 8px;
+}
+.vps-job-status {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.vps-job-ok {
+  color: var(--studio-text);
+}
+.vps-job-path {
+  color: var(--studio-muted);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+/* Studio Faedah */
+.faedah-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 18px 4px;
+}
+.faedah-candidate-list,
+.faedah-idea-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.faedah-candidate,
+.faedah-idea-card {
+  background: var(--studio-surface-2);
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+  padding: 12px;
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+.faedah-candidate.active,
+.faedah-idea-card.active,
+.faedah-transition-card.active {
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.faedah-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: start;
+}
+.faedah-badges,
+.faedah-card-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+  align-items: center;
+}
+.faedah-badge {
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--studio-text);
+  background: var(--studio-surface);
+  white-space: nowrap;
+}
+.faedah-badge.ok,
+.faedah-ok {
+  color: var(--studio-text);
+  border-color: var(--studio-accent);
+  background: var(--studio-accent-soft);
+}
+.faedah-badge.warn,
+.faedah-warn {
+  color: var(--studio-warn);
+}
+.faedah-locked {
+  opacity: 0.82;
+}
+.faedah-manual-editor {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+.faedah-rights {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0;
+  color: var(--studio-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.faedah-transition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.faedah-transition-card {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-surface-2);
+  color: var(--studio-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+}
+.faedah-transition-preview {
+  position: relative;
+  width: 72px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--studio-media-bg);
+  border: 1px solid var(--studio-border-strong);
+}
+.faedah-transition-preview > span {
+  position: absolute;
+  inset: 8px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--studio-accent), var(--studio-accent-2));
+  animation: faedah-trans-none 1.8s ease-in-out infinite alternate;
+}
+.faedah-trans-fade > span { animation-name: faedah-trans-fade; }
+.faedah-trans-blur > span { animation-name: faedah-trans-blur; }
+.faedah-trans-zoom > span { animation-name: faedah-trans-zoom; }
+.faedah-trans-reveal > span { animation-name: faedah-trans-reveal; }
+.faedah-trans-freeze > span { animation-name: faedah-trans-freeze; }
+.faedah-trans-slide > span { animation-name: faedah-trans-slide; }
+.faedah-trans-dip-black > span { animation-name: faedah-trans-dip-black; }
+.faedah-trans-dip-white > span { animation-name: faedah-trans-dip-white; }
+.faedah-trans-light-sweep > span { animation-name: faedah-trans-light-sweep; }
+.faedah-trans-scale-pop > span { animation-name: faedah-trans-scale-pop; }
+@keyframes faedah-trans-none { from { opacity: 1; } to { opacity: 1; } }
+@keyframes faedah-trans-fade { from { opacity: 0.15; } to { opacity: 1; } }
+@keyframes faedah-trans-blur { from { filter: blur(7px); opacity: 0.55; } to { filter: blur(0); opacity: 1; } }
+@keyframes faedah-trans-zoom { from { transform: scale(1.45); } to { transform: scale(1); } }
+@keyframes faedah-trans-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes faedah-trans-freeze { 0%, 45% { transform: translateX(-7px) scale(1.04); filter: saturate(0.35); } 60%, 100% { transform: none; filter: none; } }
+@keyframes faedah-trans-slide { from { transform: translateX(46px); } to { transform: translateX(0); } }
+@keyframes faedah-trans-dip-black { from { filter: brightness(0); } to { filter: brightness(1); } }
+@keyframes faedah-trans-dip-white { from { filter: brightness(2.6) saturate(0.2); } to { filter: brightness(1); } }
+@keyframes faedah-trans-light-sweep { from { filter: brightness(0.75); transform: translateX(-5px); } 55% { filter: brightness(1.75); } to { filter: brightness(1); transform: none; } }
+@keyframes faedah-trans-scale-pop { from { transform: scale(0.72); } 65% { transform: scale(1.08); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .faedah-transition-preview > span { animation: none; }
+}
+@media (max-width: 720px) {
+  .faedah-stack { padding-inline: 12px; }
+  .faedah-transition-grid { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+}
+
+/* ===== Studio Affiliate: mode Iklan Produk Sinematik =====
+   Preview mood adalah adegan CSS murni (gradasi + siluet produk hero),
+   bukan hanya nama, agar pilihan terlihat sebelum storyboard dibuat.
+   Transisi memakai ulang preview animasi Faedah (.faedah-trans-*). */
+.affiliate-mode-toggle {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+}
+.affiliate-mode-toggle .studio-seg-btn {
+  flex: 1;
+  padding: 7px 10px;
+}
+.affiliate-stage .faedah-card-ops .studio-preview-btn {
+  width: auto;
+  flex: 1 1 200px;
+  margin-top: 0;
+}
+.cinematic-mood-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.cinematic-mood-card {
+  display: grid;
+  gap: 5px;
+  justify-items: stretch;
+  text-align: left;
+  background: var(--studio-surface-2);
+  border: 2px solid var(--studio-border);
+  border-radius: 12px;
+  padding: 8px;
+  color: var(--studio-text);
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.cinematic-mood-card.active {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 1px var(--studio-accent);
+}
+.cinematic-mood-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cinematic-mood-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--studio-muted);
+}
+.cinematic-mood-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 72px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--studio-border-strong);
+}
+.cinematic-mood-preview::before,
+.cinematic-mood-preview::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cinematic-mood-product {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 26px;
+  height: 40px;
+  transform: translateX(-50%);
+  border-radius: 7px 7px 5px 5px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.cinematic-mood-product::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 12px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 3px 3px 0 0;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.mood-mewah-bunga {
+  background:
+    radial-gradient(46px 30px at 16% 22%, rgba(255, 183, 213, 0.95), transparent 70%),
+    radial-gradient(52px 34px at 86% 18%, rgba(255, 205, 226, 0.9), transparent 70%),
+    radial-gradient(70px 40px at 50% 108%, rgba(212, 160, 60, 0.75), transparent 70%),
+    linear-gradient(160deg, #f7d9e8, #e8a7c3 55%, #b76e79);
+}
+.mood-mewah-bunga::before {
+  width: 34px; height: 22px; left: 8px; top: 34px;
+  background: rgba(255, 240, 246, 0.85);
+  transform: rotate(-24deg);
+}
+.mood-mewah-bunga::after {
+  width: 28px; height: 18px; right: 10px; top: 40px;
+  background: rgba(255, 226, 238, 0.8);
+  transform: rotate(20deg);
+}
+.mood-minimal-bersih {
+  background:
+    linear-gradient(180deg, transparent 68%, rgba(15, 23, 42, 0.14) 68%),
+    linear-gradient(160deg, #ffffff, #e6ebf2 70%, #cbd5e1);
+}
+.mood-minimal-bersih::before {
+  width: 90px; height: 90px; right: -34px; top: -44px;
+  background: rgba(56, 189, 248, 0.16);
+}
+.mood-minimal-bersih .cinematic-mood-product {
+  background: linear-gradient(160deg, #f8fafc, #cbd5e1);
+}
+.mood-gelap-premium {
+  background:
+    radial-gradient(80px 46px at 50% 0%, rgba(245, 197, 66, 0.4), transparent 70%),
+    linear-gradient(180deg, transparent 70%, rgba(245, 197, 66, 0.22) 100%),
+    linear-gradient(165deg, #2a2f3a, #0b0e14 65%, #000000);
+}
+.mood-gelap-premium::before {
+  width: 120px; height: 26px; left: 50%; bottom: 2px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(245, 197, 66, 0.45), transparent);
+}
+.mood-gelap-premium .cinematic-mood-product {
+  background: linear-gradient(160deg, #4b5563, #111827);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(245, 197, 66, 0.55);
+}
+.mood-segar-alam {
+  background:
+    radial-gradient(54px 36px at 84% 14%, rgba(255, 240, 170, 0.95), transparent 70%),
+    radial-gradient(70px 44px at 8% 96%, rgba(22, 163, 74, 0.65), transparent 72%),
+    radial-gradient(64px 40px at 96% 92%, rgba(34, 197, 94, 0.55), transparent 72%),
+    linear-gradient(165deg, #d9f99d, #86efac 45%, #15803d);
+}
+.mood-segar-alam::before {
+  width: 40px; height: 20px; left: 6px; top: 12px;
+  background: rgba(21, 128, 61, 0.55);
+  transform: rotate(-28deg);
+}
+.mood-segar-alam::after {
+  width: 34px; height: 17px; right: 8px; top: 30px;
+  background: rgba(22, 163, 74, 0.5);
+  transform: rotate(24deg);
+}
+.mood-teknologi {
+  background:
+    repeating-linear-gradient(115deg, transparent 0 16px, rgba(56, 189, 248, 0.22) 16px 17px, transparent 17px 34px),
+    radial-gradient(70px 42px at 50% 104%, rgba(34, 211, 238, 0.5), transparent 72%),
+    linear-gradient(160deg, #0f2a4a, #0b1226 60%, #050914);
+}
+.mood-teknologi::before {
+  width: 110px; height: 110px; left: 50%; top: -72px;
+  transform: translateX(-50%);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  background: transparent;
+}
+.mood-teknologi .cinematic-mood-product {
+  background: linear-gradient(160deg, #e0f2fe, #38bdf8);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.55), inset 0 0 0 1px rgba(224, 242, 254, 0.8);
+}
+.cinematic-storyboard-wrap {
+  padding: 0 16px 16px;
+}
+.cinematic-storyboard-panel .studio-scene-visual .cinematic-mood-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.cinematic-shot-card .studio-prompt {
+  min-height: 0;
+}
+.cinematic-manual-json {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  min-height: 0;
+}
+.cinematic-render-btn {
+  margin-top: 10px;
+}
+@media (max-width: 720px) {
+  .cinematic-storyboard-wrap { padding-inline: 12px; }
+  .cinematic-mood-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+}
+
+/* Mode Foto Produk Lifestyle: preview scene/mood/model berupa gradien
+   CSS lokal (tanpa aset gambar, ringan RAM), kartu memakai token tema
+   yang sama dengan kartu mood sinematik agar light/dark + aksen ikut. */
+.lifestyle-scene-preview::before,
+.lifestyle-mood-preview::before,
+.lifestyle-model-preview::before {
+  width: 64px; height: 64px; left: -14px; top: -18px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.lifestyle-scene-preview::after,
+.lifestyle-mood-preview::after,
+.lifestyle-model-preview::after {
+  width: 46px; height: 46px; right: -8px; bottom: -14px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.scene-keranjang-supermarket { background: linear-gradient(160deg, #bae6fd, #38bdf8 55%, #0369a1); }
+.scene-tas-bekal { background: linear-gradient(160deg, #fde68a, #f59e0b 55%, #b45309); }
+.scene-meja-makan-dapur { background: linear-gradient(160deg, #fed7aa, #fb923c 55%, #9a3412); }
+.scene-dituang-disajikan { background: linear-gradient(160deg, #fecaca, #f87171 55%, #991b1b); }
+.scene-outdoor-segar { background: linear-gradient(160deg, #bbf7d0, #4ade80 55%, #166534); }
+.scene-meja-kerja { background: linear-gradient(160deg, #e0e7ff, #818cf8 55%, #3730a3); }
+.scene-piknik { background: linear-gradient(160deg, #fef9c3, #a3e635 55%, #3f6212); }
+.scene-flat-lay-studio { background: linear-gradient(160deg, #f8fafc, #cbd5e1 55%, #64748b); }
+.mood-foto-cerah-komersial { background: linear-gradient(160deg, #fef3c7, #fbbf24 55%, #d97706); }
+.mood-foto-hangat-rumahan { background: linear-gradient(160deg, #ffedd5, #fdba74 55%, #9a3412); }
+.mood-foto-segar-alam { background: linear-gradient(160deg, #dcfce7, #86efac 55%, #15803d); }
+.mood-foto-minimal-bersih { background: linear-gradient(160deg, #ffffff, #e2e8f0 55%, #94a3b8); }
+.mood-foto-premium-gelap { background: linear-gradient(160deg, #4c1d95, #312e81 55%, #0f172a); }
+.model-tanpa-model { background: linear-gradient(160deg, #e0f2fe, #7dd3fc 55%, #075985); }
+.model-tangan-saja { background: linear-gradient(160deg, #fce7f3, #f9a8d4 55%, #9d174d); }
+.model-model-sopan { background: linear-gradient(160deg, #ede9fe, #c4b5fd 55%, #5b21b6); }
+.lifestyle-accent-dot {
+  position: absolute; right: 8px; top: 8px; width: 16px; height: 16px;
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.lifestyle-accent-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 4px;
+}
+.lifestyle-accent-row input[type="color"] {
+  width: 44px; height: 32px; padding: 2px; cursor: pointer;
+  background: var(--studio-surface-2);
+  border: 1px solid var(--studio-border); border-radius: 8px;
+}
+.lifestyle-accent-swatch {
+  width: 26px; height: 26px; border-radius: 8px;
+  border: 1px solid var(--studio-border-strong);
+}
+.lifestyle-plan-list {
+  margin: 8px 0; padding-left: 20px; display: grid; gap: 8px;
+  color: var(--studio-text); font-size: 12.5px; line-height: 1.45;
+}
+.lifestyle-plan-list li {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px;
+}
+.lifestyle-plan-list .mini-btn { flex: none; }
+.affiliate-mode-toggle { flex-wrap: wrap; }
+/* Deskripsi kartu aktif memakai warna teks utama: muted di atas
+   accent-soft terang (aksen merah muda) hanya 4,19:1. */
+.cinematic-mood-card.active .cinematic-mood-desc {
+  color: var(--studio-text);
+}
