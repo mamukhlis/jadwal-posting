@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-spike-upload-test"
+description = "Enables the spike_upload_test command without any pre-configured scope."
+commands.allow = ["spike_upload_test"]
+
+[[permission]]
+identifier = "deny-spike-upload-test"
+description = "Denies the spike_upload_test command without any pre-configured scope."
+commands.deny = ["spike_upload_test"]

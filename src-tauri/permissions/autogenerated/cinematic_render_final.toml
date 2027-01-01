@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cinematic-render-final"
+description = "Enables the cinematic_render_final command without any pre-configured scope."
+commands.allow = ["cinematic_render_final"]
+
+[[permission]]
+identifier = "deny-cinematic-render-final"
+description = "Denies the cinematic_render_final command without any pre-configured scope."
+commands.deny = ["cinematic_render_final"]

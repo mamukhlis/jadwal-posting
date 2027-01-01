@@ -1,0 +1,43 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+src-tauri/target
+src-tauri/gen/schemas
+src-tauri/gen/android
+src-tauri/gen/apple
+src-tauri/plugins/account-session/android/build
+src-tauri/plugins/account-session/android/.tauri
+src-tauri/plugins/account-session/.tauri
+src-tauri/plugins/account-session/ios/.build
+*.ipa
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+keystore.properties
+.wrangler/
+promo-video/
+
+src-tauri/binaries
+qq-support-bot/
+sync-server/target
+sync-server/data
+.workbuddy/
+.pro-overlay/
+src-tauri/src/extensions_local/
+src-tauri/capabilities/extensions-local.json
+src-tauri/tauri.desktop.pro.conf.json
+src/extensions/local/
+
+# Ikon hasil generate dari scripts/app-icon-data.json (base64 teks).
+# Jalankan `node scripts/generate-app-icons.mjs` (otomatis di npm run build)
+# sebelum build Tauri / cargo, karena Rust meng-embed icons/32x32.png dan
+# browser-extension/icons/*.png saat compile.
+src-tauri/icons/*
+!src-tauri/icons/icon.json
+!src-tauri/icons/android-foreground.svg
+browser-extension/icons/*.png
+public/logos/jadwal-posting-icon.png
