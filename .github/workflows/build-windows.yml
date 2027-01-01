@@ -1,0 +1,56 @@
+name: Build Jadwal Posting (Windows)
+
+# Spike Jadwal Posting: build installer Windows NSIS saja.
+# Jalankan manual dari tab Actions di repo GitHub terpisah milik Andro,
+# lalu unduh artefak JadwalPosting-windows-x64-nsis.
+# Workflow ini tidak menerbitkan Release dan tidak butuh izin tulis.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64 (NSIS)
+    runs-on: windows-2025
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+      - run: npm ci
+      # Ikon biner tidak disimpan di repo: digenerate dari base64 teks
+      # scripts/app-icon-data.json sebelum Tauri/Rust compile meng-embed-nya.
+      - name: Generate ikon Jadwal Posting
+        run: node scripts/generate-app-icons.mjs
+      # Sidecar fondasi fork masih dirujuk konfigurasi bundle desktop,
+      # jadi binarinya harus ada saat bundling walau permukaan spike
+      # tidak memakai proxy.
+      - name: Fetch sing-box sidecar binaries
+        run: node scripts/fetch-sing-box.mjs --targets x86_64-pc-windows-msvc
+      - name: Build Jadwal Posting
+        run: npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri/tauri.desktop.conf.json --ci
+      - name: Rename installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "Installer NSIS tidak ditemukan" }
+          Copy-Item $setup.FullName "JadwalPosting-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: JadwalPosting-windows-x64-nsis
+          path: JadwalPosting-windows-x64-setup.exe
+          if-no-files-found: error
